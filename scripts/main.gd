@@ -79,6 +79,20 @@ var stats: Dictionary = {}
 var sun_light: DirectionalLight3D
 var pause_layer: CanvasLayer
 var settings_layer: CanvasLayer
+var server_admin_layer: CanvasLayer
+var server_admin_open := false
+var server_admin_authorized := false
+var server_admin_password := ""
+var server_admin_peers: Dictionary = {}
+var server_admin_failures: Dictionary = {}
+var server_admin_locked_until: Dictionary = {}
+var server_admin_button: Button
+var server_admin_password_input: LineEdit
+var server_admin_login_controls: VBoxContainer
+var server_admin_match_controls: VBoxContainer
+var server_admin_status: Label
+var server_admin_map_select: OptionButton
+var server_admin_mode_select: OptionButton
 var pause_open := false
 var settings_open := false
 var ping_ms := -1
@@ -726,6 +740,10 @@ func _build_pause() -> void:
 	var resume := _make_button("REPRENDRE")
 	resume.pressed.connect(func(): _set_pause(false))
 	column.add_child(resume)
+	server_admin_button = _make_button("CONFIGURER LE SERVEUR")
+	server_admin_button.visible = false
+	server_admin_button.pressed.connect(_open_server_admin)
+	column.add_child(server_admin_button)
 	var options := _make_button("PARAMÈTRES")
 	options.pressed.connect(_open_settings)
 	column.add_child(options)
@@ -740,9 +758,96 @@ func _build_pause() -> void:
 		get_tree().quit())
 	column.add_child(quit_button)
 
+	server_admin_layer = CanvasLayer.new()
+	server_admin_layer.layer = 11
+	server_admin_layer.visible = false
+	add_child(server_admin_layer)
+	var admin_column := _modal_panel(server_admin_layer)
+	admin_column.custom_minimum_size = Vector2(420, 0)
+	var admin_title := Label.new()
+	admin_title.text = "ADMINISTRATION DU SERVEUR"
+	admin_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	admin_title.add_theme_font_size_override("font_size", 22)
+	admin_title.add_theme_color_override("font_color", Color(0.35, 0.9, 0.88))
+	admin_column.add_child(admin_title)
+	admin_column.add_child(_hint_label("Tout changement de carte ou de mode réinitialise la partie pour tous les joueurs."))
+	server_admin_login_controls = VBoxContainer.new()
+	server_admin_login_controls.add_theme_constant_override("separation", 8)
+	admin_column.add_child(server_admin_login_controls)
+	server_admin_password_input = LineEdit.new()
+	server_admin_password_input.placeholder_text = "Mot de passe administrateur"
+	server_admin_password_input.secret = true
+	server_admin_password_input.max_length = 128
+	server_admin_login_controls.add_child(server_admin_password_input)
+	var login_button := _make_button("S'AUTHENTIFIER")
+	login_button.pressed.connect(_request_server_admin)
+	server_admin_login_controls.add_child(login_button)
+	server_admin_match_controls = VBoxContainer.new()
+	server_admin_match_controls.add_theme_constant_override("separation", 8)
+	server_admin_match_controls.visible = false
+	admin_column.add_child(server_admin_match_controls)
+	server_admin_map_select = OptionButton.new()
+	for info in map_list:
+		server_admin_map_select.add_item(String(info["name"]))
+		server_admin_map_select.set_item_metadata(server_admin_map_select.item_count - 1, String(info["id"]))
+	server_admin_match_controls.add_child(_field_row("CARTE", server_admin_map_select))
+	server_admin_mode_select = OptionButton.new()
+	for mode_name in MODE_NAMES:
+		server_admin_mode_select.add_item(mode_name)
+	server_admin_match_controls.add_child(_field_row("MODE", server_admin_mode_select))
+	var apply_button := _make_button("APPLIQUER ET RELANCER")
+	apply_button.pressed.connect(_request_server_match_config)
+	server_admin_match_controls.add_child(apply_button)
+	server_admin_status = _hint_label("Définis ADMIN_PASSWORD dans Render > Environment et redéploie le service pour activer l'administration.")
+	admin_column.add_child(server_admin_status)
+	var admin_back := _make_button("RETOUR")
+	admin_back.pressed.connect(_close_server_admin)
+	admin_column.add_child(admin_back)
+
+func _open_server_admin() -> void:
+	_set_pause(false)
+	server_admin_open = true
+	server_admin_layer.visible = true
+	server_admin_button.visible = false
+	for index in range(server_admin_map_select.item_count):
+		if String(server_admin_map_select.get_item_metadata(index)) == map_id:
+			server_admin_map_select.select(index)
+			break
+	server_admin_mode_select.select(clampi(mode, 0, server_admin_mode_select.item_count - 1))
+	server_admin_status.text = "Administrateur connecté." if server_admin_authorized else "Connecte-toi avec le mot de passe administrateur défini sur le serveur."
+	_refresh_mouse_and_block()
+
+func _close_server_admin() -> void:
+	server_admin_open = false
+	server_admin_layer.visible = false
+	_refresh_mouse_and_block()
+
+func _request_server_admin() -> void:
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		server_admin_status.text = "Connecte-toi d'abord au serveur en ligne."
+		return
+	var password := server_admin_password_input.text
+	server_admin_password_input.clear()
+	if password.is_empty():
+		server_admin_status.text = "Saisis le mot de passe administrateur."
+		return
+	server_admin_status.text = "Vérification..."
+	rpc_id(1, "request_server_admin", password)
+
+func _request_server_match_config() -> void:
+	if not server_admin_authorized or server_admin_map_select.selected < 0:
+		server_admin_status.text = "Authentifie-toi avant de modifier la partie."
+		return
+	server_admin_status.text = "Application de la configuration..."
+	rpc_id(1, "request_server_match_config",
+		String(server_admin_map_select.get_item_metadata(server_admin_map_select.selected)),
+		server_admin_mode_select.selected)
+
 func _set_pause(open: bool) -> void:
 	pause_open = open
 	pause_layer.visible = open
+	if open:
+		server_admin_button.visible = multiplayer.has_multiplayer_peer() and not multiplayer.is_server()
 	_refresh_mouse_and_block()
 
 func _open_settings() -> void:
@@ -758,7 +863,7 @@ func _close_settings() -> void:
 
 func _refresh_mouse_and_block() -> void:
 	if game_started:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (pause_open or settings_open) else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (pause_open or settings_open or server_admin_open) else Input.MOUSE_MODE_CAPTURED
 	_update_ui_block()
 
 func _update_ui_block() -> void:
@@ -766,7 +871,7 @@ func _update_ui_block() -> void:
 		return
 	var id := multiplayer.get_unique_id()
 	if players.has(id) and is_instance_valid(players[id]):
-		players[id].ui_blocking = pause_open or settings_open
+		players[id].ui_blocking = pause_open or settings_open or server_admin_open
 
 # ---------------------------------------------------------------- Ping
 
@@ -789,6 +894,10 @@ func _start_dedicated_server(args: PackedStringArray) -> void:
 			continue
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		options[parts[0]] = parts[1] if parts.size() > 1 else true
+
+	server_admin_password = OS.get_environment("ADMIN_PASSWORD")
+	if server_admin_password.is_empty():
+		print("Administration en jeu désactivée : définis ADMIN_PASSWORD pour l'activer.")
 
 	var default_port := PORT
 	var environment_port := OS.get_environment("PORT")
@@ -852,7 +961,7 @@ func _start_dedicated_server(args: PackedStringArray) -> void:
 	game_started = true
 	menu_layer.visible = false
 	hud_layer.visible = false
-	print("Serveur WSS prêt sur le port %d (carte : %s)." % [port, selected_map])
+	print("Serveur WSS prêt sur le port %d (carte : %s, mode : %s)." % [port, selected_map, MODE_NAMES[selected_mode]])
 
 func _dedicated_server_error(message: String) -> void:
 	push_error(message)
@@ -917,6 +1026,10 @@ func _join_game() -> void:
 
 func _on_connected_to_server() -> void:
 	status_label.text = "Connecté au serveur !"
+	server_admin_authorized = false
+	server_admin_login_controls.visible = true
+	server_admin_match_controls.visible = false
+	server_admin_password_input.clear()
 	_reset_match_state()
 	_start_game()
 	rpc_id(1, "register_player", _local_name(), _custom_weapon(), _custom_accent(), _custom_hat())
@@ -930,6 +1043,9 @@ func _on_server_disconnected() -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
 	if multiplayer.is_server():
 		roster.erase(peer_id)
+		server_admin_peers.erase(peer_id)
+		server_admin_failures.erase(peer_id)
+		server_admin_locked_until.erase(peer_id)
 		last_shot_time.erase(peer_id)
 		last_shot_seq.erase(peer_id)
 		seq_hits_used.erase(peer_id)
@@ -945,6 +1061,12 @@ func _return_to_menu(message: String) -> void:
 	pause_layer.visible = false
 	settings_open = false
 	settings_layer.visible = false
+	server_admin_open = false
+	server_admin_authorized = false
+	server_admin_layer.visible = false
+	server_admin_login_controls.visible = true
+	server_admin_match_controls.visible = false
+	server_admin_password_input.clear()
 	_save_all()
 	_refresh_stats()
 	for id in players.keys():
@@ -1064,6 +1186,88 @@ func register_player(raw_name: String, weapon: int, accent: int, hat: String) ->
 		return
 	_server_add_player(id, raw_name, weapon, accent, hat)
 
+@rpc("any_peer", "call_remote", "reliable")
+func request_server_admin(password: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if id == 0:
+		return
+	if server_admin_password.is_empty():
+		rpc_id(id, "server_admin_result", false, "L'administration n'est pas activée sur ce serveur.")
+		return
+	var now := Time.get_ticks_msec()
+	if now < int(server_admin_locked_until.get(id, 0)):
+		rpc_id(id, "server_admin_result", false, "Trop de tentatives. Réessaie dans une minute.")
+		return
+	if password != server_admin_password:
+		var failures := int(server_admin_failures.get(id, 0)) + 1
+		if failures >= 5:
+			server_admin_failures.erase(id)
+			server_admin_locked_until[id] = now + 60000
+		else:
+			server_admin_failures[id] = failures
+		rpc_id(id, "server_admin_result", false, "Mot de passe incorrect.")
+		return
+	server_admin_failures.erase(id)
+	server_admin_locked_until.erase(id)
+	server_admin_peers[id] = true
+	rpc_id(id, "server_admin_result", true, "Administrateur connecté.")
+
+@rpc("authority", "call_remote", "reliable")
+func server_admin_result(success: bool, message: String) -> void:
+	server_admin_authorized = success
+	server_admin_login_controls.visible = not success
+	server_admin_match_controls.visible = success
+	server_admin_status.text = message
+
+@rpc("authority", "call_remote", "reliable")
+func server_admin_config_result(message: String) -> void:
+	server_admin_status.text = message
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_server_match_config(requested_map: String, requested_mode: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var requester := multiplayer.get_remote_sender_id()
+	if requester == 0 or not server_admin_peers.has(requester):
+		if requester != 0:
+			rpc_id(requester, "server_admin_result", false, "Authentification administrateur requise.")
+		return
+	if requested_mode < 0 or requested_mode >= MODE_NAMES.size():
+		rpc_id(requester, "server_admin_result", false, "Mode de jeu invalide.")
+		return
+	var map_info := MapLoader.find(requested_map)
+	if map_info.is_empty():
+		rpc_id(requester, "server_admin_config_result", "Carte indisponible sur le serveur.")
+		return
+	if not _load_map(requested_map):
+		rpc_id(requester, "server_admin_config_result", "Impossible de charger cette carte sur le serveur.")
+		return
+
+	mode = requested_mode
+	_reset_match_state()
+	state_sync_timer = 0.0
+	last_shot_time.clear()
+	last_shot_seq.clear()
+	seq_hits_used.clear()
+	for id in players.keys():
+		rpc("remove_player", int(id))
+	for id in roster:
+		roster[id]["kills"] = 0
+		roster[id]["deaths"] = 0
+		roster[id]["alive"] = true
+		roster[id]["level"] = 0
+
+	rpc("sync_match_config", map_id, mode)
+	_broadcast_roster()
+	for id in roster:
+		var spawn := _spawn_for(int(id))
+		rpc("spawn_player", int(id), int(roster[id]["team"]), spawn["pos"], spawn["yaw"], _primary_for(int(id)))
+	_broadcast_state()
+	print("Configuration de partie modifiée par le joueur %d : carte=%s, mode=%s." % [requester, map_id, MODE_NAMES[mode]])
+	rpc_id(requester, "server_admin_config_result", "Configuration appliquée. La partie a été réinitialisée.")
+
 func _spawn_for(id: int) -> Dictionary:
 	var team := int(roster[id]["team"]) if roster.has(id) else 0
 	var members: Array = []
@@ -1095,7 +1299,10 @@ func remove_player(peer_id: int) -> void:
 func _remove_player_local(peer_id: int) -> void:
 	if players.has(peer_id):
 		if is_instance_valid(players[peer_id]):
-			players[peer_id].queue_free()
+			var player: Node = players[peer_id]
+			if player.get_parent() == self:
+				remove_child(player)
+			player.queue_free()
 		players.erase(peer_id)
 	_refresh_info()
 
@@ -1693,6 +1900,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if settings_open:
 			_close_settings()
+		elif server_admin_open:
+			_close_server_admin()
 		elif game_started:
 			_set_pause(not pause_open)
 
