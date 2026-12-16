@@ -41,7 +41,7 @@ RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERS
 	&& mkdir -p /tmp/godot-templates /home/godot/.local/share/godot/export_templates/${GODOT_VERSION}.stable \
 	&& unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates \
 	&& cp -a /tmp/godot-templates/templates/. /home/godot/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ \
-	&& chown -R godot:godot /home/godot/.local/share/godot/export_templates \
+	&& chown -R godot:godot /home/godot/.local/share/godot \
 	&& rm -rf /tmp/godot-templates /tmp/godot-templates.tpz
 
 WORKDIR /app
