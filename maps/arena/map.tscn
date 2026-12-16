@@ -1,0 +1,351 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/concrete.png" id="1_ey8pu"]
+[ext_resource type="Texture2D" path="res://assets/textures/panel.png" id="2_xxxjv"]
+[ext_resource type="PackedScene" path="res://assets/props/container_blue.glb" id="3_j6un8"]
+[ext_resource type="PackedScene" path="res://assets/props/crate.glb" id="4_noc3m"]
+[ext_resource type="PackedScene" path="res://assets/props/low_wall.glb" id="5_tsfm7"]
+[ext_resource type="PackedScene" path="res://assets/props/sandbags.glb" id="6_vaqpg"]
+[ext_resource type="PackedScene" path="res://assets/props/barrier.glb" id="7_wb0de"]
+[ext_resource type="PackedScene" path="res://assets/props/container_orange.glb" id="8_x6qfg"]
+[ext_resource type="PackedScene" path="res://assets/props/barrel.glb" id="9_5njvt"]
+[ext_resource type="PackedScene" path="res://assets/props/column.glb" id="10_3tjwl"]
+[ext_resource type="PackedScene" path="res://assets/props/lamp_post.glb" id="11_qgye1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jm7cq"]
+sky_top_color = Color(0.1, 0.22, 0.42, 1)
+sky_horizon_color = Color(0.55, 0.68, 0.8, 1)
+ground_bottom_color = Color(0.1, 0.12, 0.15, 1)
+ground_horizon_color = Color(0.55, 0.68, 0.8, 1)
+
+[sub_resource type="Sky" id="Sky_yor0r"]
+sky_material = SubResource("ProceduralSkyMaterial_jm7cq")
+
+[sub_resource type="Environment" id="Environment_82263"]
+background_mode = 2
+sky = SubResource("Sky_yor0r")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.72, 0.85, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fgb0c"]
+albedo_color = Color(0.4, 0.45, 0.5, 1)
+albedo_texture = ExtResource("1_ey8pu")
+roughness = 0.92
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_m5jef"]
+size = Vector3(42, 1, 42)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tifv6"]
+size = Vector3(42, 1, 42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ahmn1"]
+albedo_color = Color(0.42, 0.55, 0.68, 1)
+albedo_texture = ExtResource("2_xxxjv")
+roughness = 0.92
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_pijqy"]
+size = Vector3(42, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_75y6d"]
+size = Vector3(42, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lvcxn"]
+size = Vector3(42, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lo5wq"]
+size = Vector3(42, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gev5s"]
+size = Vector3(1, 4, 42)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8wtkf"]
+size = Vector3(1, 4, 42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7ontc"]
+size = Vector3(1, 4, 42)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kvvfa"]
+size = Vector3(1, 4, 42)
+
+[node name="Arena" type="Node3D"]
+metadata/map_name = "Arène"
+metadata/map_description = "Cour industrielle symétrique : conteneurs, murets et sacs de sable. Combats équilibrés."
+metadata/menu_spot = Vector3(-12, 0, 2.5)
+metadata/menu_yaw = 1.5708
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_82263")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.882948, 0.369949, -0.289036, 0, 0.615662, 0.788011, 0.469472, -0.695772, 0.543597, 0, 0, 0)
+light_energy = 1.05
+shadow_enabled = true
+
+[node name="Blocks" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Blocks/Floor"]
+material_override = SubResource("StandardMaterial3D_fgb0c")
+mesh = SubResource("BoxMesh_m5jef")
+
+[node name="Shape" type="CollisionShape3D" parent="Blocks/Floor"]
+shape = SubResource("BoxShape3D_tifv6")
+
+[node name="WallNorth" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -21)
+
+[node name="Mesh" type="MeshInstance3D" parent="Blocks/WallNorth"]
+material_override = SubResource("StandardMaterial3D_ahmn1")
+mesh = SubResource("BoxMesh_pijqy")
+
+[node name="Shape" type="CollisionShape3D" parent="Blocks/WallNorth"]
+shape = SubResource("BoxShape3D_75y6d")
+
+[node name="WallSouth" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 21)
+
+[node name="Mesh" type="MeshInstance3D" parent="Blocks/WallSouth"]
+material_override = SubResource("StandardMaterial3D_ahmn1")
+mesh = SubResource("BoxMesh_lvcxn")
+
+[node name="Shape" type="CollisionShape3D" parent="Blocks/WallSouth"]
+shape = SubResource("BoxShape3D_lo5wq")
+
+[node name="WallEast" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Blocks/WallEast"]
+material_override = SubResource("StandardMaterial3D_ahmn1")
+mesh = SubResource("BoxMesh_gev5s")
+
+[node name="Shape" type="CollisionShape3D" parent="Blocks/WallEast"]
+shape = SubResource("BoxShape3D_8wtkf")
+
+[node name="WallWest" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Blocks/WallWest"]
+material_override = SubResource("StandardMaterial3D_ahmn1")
+mesh = SubResource("BoxMesh_7ontc")
+
+[node name="Shape" type="CollisionShape3D" parent="Blocks/WallWest"]
+shape = SubResource("BoxShape3D_kvvfa")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="container_blue_01" type="Node3D" parent="Props" instance=ExtResource("3_j6un8")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 0)
+
+[node name="crate_01" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -4.4, 0, 0.3)
+
+[node name="crate_02" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.990268, 0, -0.139173, 0, 1, 0, 0.139173, 0, 0.990268, 4.4, 0, -0.3)
+
+[node name="crate_03" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -4.4, 1.2, 0.3)
+
+[node name="crate_04" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 4.4, 1.2, -0.3)
+
+[node name="low_wall_01" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 7)
+
+[node name="low_wall_02" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -7, 0, -7)
+
+[node name="low_wall_03" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -7)
+
+[node name="low_wall_04" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -7, 0, 7)
+
+[node name="sandbags_01" type="Node3D" parent="Props" instance=ExtResource("6_vaqpg")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 11.5, 0, 7)
+
+[node name="sandbags_02" type="Node3D" parent="Props" instance=ExtResource("6_vaqpg")]
+transform = Transform3D(1.19249e-08, 0, -1, 0, 1, 0, 1, 0, 1.19249e-08, -11.5, 0, -7)
+
+[node name="sandbags_03" type="Node3D" parent="Props" instance=ExtResource("6_vaqpg")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 11.5, 0, -7)
+
+[node name="sandbags_04" type="Node3D" parent="Props" instance=ExtResource("6_vaqpg")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -11.5, 0, 7)
+
+[node name="barrier_01" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 2, 0, 14)
+
+[node name="barrier_02" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(1.19249e-08, 0, -1, 0, 1, 0, 1, 0, 1.19249e-08, -2, 0, -14)
+
+[node name="barrier_03" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 2, 0, -14)
+
+[node name="barrier_04" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -2, 0, 14)
+
+[node name="barrier_05" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 14)
+
+[node name="barrier_06" type="Node3D" parent="Props" instance=ExtResource("7_wb0de")]
+transform = Transform3D(1.19249e-08, 0, -1, 0, 1, 0, 1, 0, 1.19249e-08, 0, 0, -14)
+
+[node name="low_wall_05" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 13.5, 0, 0)
+
+[node name="low_wall_06" type="Node3D" parent="Props" instance=ExtResource("5_tsfm7")]
+transform = Transform3D(1.19249e-08, 0, -1, 0, 1, 0, 1, 0, 1.19249e-08, -13.5, 0, 0)
+
+[node name="container_orange_01" type="Node3D" parent="Props" instance=ExtResource("8_x6qfg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 15)
+
+[node name="container_orange_02" type="Node3D" parent="Props" instance=ExtResource("8_x6qfg")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -11.5, 0, -15)
+
+[node name="container_orange_03" type="Node3D" parent="Props" instance=ExtResource("8_x6qfg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, -15)
+
+[node name="container_orange_04" type="Node3D" parent="Props" instance=ExtResource("8_x6qfg")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -11.5, 0, 15)
+
+[node name="crate_05" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 16, 0, 12)
+
+[node name="crate_06" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(-0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, -0.965926, -16, 0, -12)
+
+[node name="crate_07" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 16, 0, -12)
+
+[node name="crate_08" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(-0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, -0.965926, -16, 0, 12)
+
+[node name="crate_09" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.787846, 0, -0.138919, 0, 0.8, 0, 0.138919, 0, 0.787846, 16, 0, 13.3)
+
+[node name="crate_10" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(-0.787846, 0, 0.138919, 0, 0.8, 0, -0.138919, 0, -0.787846, -16, 0, -13.3)
+
+[node name="crate_11" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(0.787846, 0, 0.138919, 0, 0.8, 0, -0.138919, 0, 0.787846, 16, 0, -13.3)
+
+[node name="crate_12" type="Node3D" parent="Props" instance=ExtResource("4_noc3m")]
+transform = Transform3D(-0.787846, 0, -0.138919, 0, 0.8, 0, 0.138919, 0, -0.787846, -16, 0, 13.3)
+
+[node name="barrel_01" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, 14.6)
+
+[node name="barrel_02" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -14.8, 0, -14.6)
+
+[node name="barrel_03" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, -14.6)
+
+[node name="barrel_04" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -14.8, 0, 14.6)
+
+[node name="barrel_05" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 15.4)
+
+[node name="barrel_06" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -14, 0, -15.4)
+
+[node name="barrel_07" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -15.4)
+
+[node name="barrel_08" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -14, 0, 15.4)
+
+[node name="barrel_09" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 10)
+
+[node name="barrel_10" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -3, 0, -10)
+
+[node name="barrel_11" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -10)
+
+[node name="barrel_12" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -3, 0, 10)
+
+[node name="barrel_13" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, 10.6)
+
+[node name="barrel_14" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -4.1, 0, -10.6)
+
+[node name="barrel_15" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, -10.6)
+
+[node name="barrel_16" type="Node3D" parent="Props" instance=ExtResource("9_5njvt")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -4.1, 0, 10.6)
+
+[node name="column_01" type="Node3D" parent="Props" instance=ExtResource("10_3tjwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 17)
+
+[node name="column_02" type="Node3D" parent="Props" instance=ExtResource("10_3tjwl")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -17, 0, -17)
+
+[node name="column_03" type="Node3D" parent="Props" instance=ExtResource("10_3tjwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -17)
+
+[node name="column_04" type="Node3D" parent="Props" instance=ExtResource("10_3tjwl")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -17, 0, 17)
+
+[node name="lamp_post_01" type="Node3D" parent="Props" instance=ExtResource("11_qgye1")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 19.5, 0, 11)
+
+[node name="lamp_post_02" type="Node3D" parent="Props" instance=ExtResource("11_qgye1")]
+transform = Transform3D(1, 0, 1.74846e-07, 0, 1, 0, -1.74846e-07, 0, 1, -19.5, 0, -11)
+
+[node name="lamp_post_03" type="Node3D" parent="Props" instance=ExtResource("11_qgye1")]
+transform = Transform3D(-1, 0, 8.74228e-08, 0, 1, 0, -8.74228e-08, 0, -1, 19.5, 0, -11)
+
+[node name="lamp_post_04" type="Node3D" parent="Props" instance=ExtResource("11_qgye1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 0, 11)
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="Spawn_A_1" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -17.5, 0.15, -8)
+
+[node name="Spawn_A_2" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -17.5, 0.15, -4)
+
+[node name="Spawn_A_3" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -17.5, 0.15, 0)
+
+[node name="Spawn_A_4" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -17.5, 0.15, 4)
+
+[node name="Spawn_A_5" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -17.5, 0.15, 8)
+
+[node name="Spawn_B_1" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 17.5, 0.15, -8)
+
+[node name="Spawn_B_2" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 17.5, 0.15, -4)
+
+[node name="Spawn_B_3" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 17.5, 0.15, 0)
+
+[node name="Spawn_B_4" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 17.5, 0.15, 4)
+
+[node name="Spawn_B_5" type="Marker3D" parent="Spawns"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 17.5, 0.15, 8)

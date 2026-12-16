@@ -1,0 +1,16 @@
+CORRECTIFS FPS GODOT 4.7.2
+
+Remplacer dans le projet :
+- scripts/player.gd
+- scripts/main.gd
+
+Les fichiers scenes/player.tscn et project.godot sont inclus pour référence et n'ont pas besoin d'être remplacés.
+
+Corrections apportées dans player.gd :
+- Activation explicite de la caméra locale après son entrée dans l'arbre de scène.
+- Reprise de la capture souris par clic après Échap.
+- Requête de tir différée au tick physique (intersect_ray dans _physics_process).
+- Exclusion du RID du joueur et masque de collision explicite.
+- Vérifications côté serveur avant d'appliquer les dégâts.
+
+Test local : lancer deux instances, héberger dans la première, rejoindre avec 127.0.0.1 dans la seconde.
