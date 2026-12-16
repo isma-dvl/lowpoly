@@ -118,6 +118,10 @@ func _ready() -> void:
 	_build_pause()
 	_restore_profile()
 	_apply_settings()
+	var user_args := OS.get_cmdline_user_args()
+	if user_args.has("--server"):
+		_start_dedicated_server(user_args)
+		return
 	_show_menu()
 
 # Charge la carte `id` (scène du projet ou carte ajoutée). Renvoie false si elle est introuvable.
@@ -350,17 +354,17 @@ func _build_play_page() -> Control:
 	join.add_theme_constant_override("separation", 6)
 	join.add_child(_section_title("REJOINDRE"))
 	var ip_label := Label.new()
-	ip_label.text = "Adresse IP de l'hôte"
+	ip_label.text = "Adresse du serveur"
 	ip_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	join.add_child(ip_label)
 	address_input = LineEdit.new()
 	address_input.text = "127.0.0.1"
-	address_input.placeholder_text = "192.168.1.25"
+	address_input.placeholder_text = "wss://serveur.example.com:2456"
 	join.add_child(address_input)
 	var join_button := _make_button("REJOINDRE")
 	join_button.pressed.connect(_join_game)
 	join.add_child(join_button)
-	join.add_child(_hint_label("Le port UDP 2456 doit être ouvert chez l'hôte. En réseau local, rien à configurer."))
+	join.add_child(_hint_label("En ligne : URL wss:// du serveur. En local : adresse IP de l'hôte (UDP 2456)."))
 	columns.add_child(join)
 	return page
 
@@ -777,6 +781,82 @@ func ping_reply(sent_ms: int) -> void:
 func _local_name() -> String:
 	return name_input.text.strip_edges() if name_input != null else ""
 
+func _start_dedicated_server(args: PackedStringArray) -> void:
+	var options := {}
+	for arg in args:
+		if not arg.begins_with("--"):
+			continue
+		var parts := arg.trim_prefix("--").split("=", true, 1)
+		options[parts[0]] = parts[1] if parts.size() > 1 else true
+
+	var default_port := PORT
+	var environment_port := OS.get_environment("PORT")
+	if not environment_port.is_empty():
+		if not environment_port.is_valid_int():
+			_dedicated_server_error("La variable d'environnement PORT n'est pas un nombre valide.")
+			return
+		default_port = int(environment_port)
+	var port_text := String(options.get("port", str(default_port)))
+	if not port_text.is_valid_int():
+		_dedicated_server_error("Port serveur invalide : %s" % port_text)
+		return
+	var port := int(port_text)
+	if port < 1 or port > 65535:
+		_dedicated_server_error("Port serveur invalide : %d" % port)
+		return
+	var tls_options: TLSOptions = null
+	if not bool(options.get("proxy-tls", false)):
+		var cert_path := String(options.get("cert", ""))
+		var key_path := String(options.get("key", ""))
+		if cert_path.is_empty() or key_path.is_empty():
+			_dedicated_server_error("Le serveur WSS direct requiert --cert=<certificat.pem> et --key=<cle_privee.pem>.")
+			return
+
+		var certificate := X509Certificate.new()
+		var cert_error := certificate.load(cert_path)
+		if cert_error != OK:
+			_dedicated_server_error("Impossible de charger le certificat TLS (%s) : %s" % [cert_path, error_string(cert_error)])
+			return
+		var private_key := CryptoKey.new()
+		var key_error := private_key.load(key_path)
+		if key_error != OK:
+			_dedicated_server_error("Impossible de charger la clé TLS (%s) : %s" % [key_path, error_string(key_error)])
+			return
+		tls_options = TLSOptions.server(private_key, certificate)
+
+	var selected_map := String(options.get("map", "arena"))
+	var mode_text := String(options.get("mode", "0"))
+	if not mode_text.is_valid_int():
+		_dedicated_server_error("Mode invalide : %s (valeurs autorisées : 0 à %d)." % [mode_text, MODE_NAMES.size() - 1])
+		return
+	var selected_mode := int(mode_text)
+	if selected_mode < 0 or selected_mode >= MODE_NAMES.size():
+		_dedicated_server_error("Mode invalide : %d (valeurs autorisées : 0 à %d)." % [selected_mode, MODE_NAMES.size() - 1])
+		return
+	if not _load_map(selected_map):
+		_dedicated_server_error("Carte introuvable ou illisible : %s" % selected_map)
+		return
+
+	var peer := WebSocketMultiplayerPeer.new()
+	var error := peer.create_server(port, "0.0.0.0", tls_options)
+	if error != OK:
+		_dedicated_server_error("Impossible de démarrer le serveur WSS : %s" % error_string(error))
+		return
+
+	multiplayer.multiplayer_peer = peer
+	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	_reset_match_state()
+	mode = selected_mode
+	game_started = true
+	menu_layer.visible = false
+	hud_layer.visible = false
+	print("Serveur WSS prêt sur le port %d (carte : %s)." % [port, selected_map])
+
+func _dedicated_server_error(message: String) -> void:
+	push_error(message)
+	get_tree().quit(1)
+
 func _host_game() -> void:
 	_save_profile()
 	var peer := ENetMultiplayerPeer.new()
@@ -800,12 +880,23 @@ func _host_game() -> void:
 
 func _join_game() -> void:
 	_save_profile()
-	var ip := address_input.text.strip_edges()
-	if ip.is_empty():
-		status_label.text = "Entre une adresse IP."
+	var address := address_input.text.strip_edges()
+	if address.is_empty():
+		status_label.text = "Entre une adresse IP ou une URL WSS."
 		return
-	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_client(ip, PORT)
+	var peer: MultiplayerPeer
+	var error: Error
+	if address.begins_with("wss://"):
+		var websocket_peer := WebSocketMultiplayerPeer.new()
+		error = websocket_peer.create_client(address)
+		peer = websocket_peer
+	elif address.begins_with("ws://"):
+		status_label.text = "Connexion non sécurisée refusée : utilise une URL wss://."
+		return
+	else:
+		var enet_peer := ENetMultiplayerPeer.new()
+		error = enet_peer.create_client(address, PORT)
+		peer = enet_peer
 	if error != OK:
 		status_label.text = "Impossible de se connecter : %s" % error
 		return
@@ -818,7 +909,7 @@ func _join_game() -> void:
 		multiplayer.server_disconnected.connect(_on_server_disconnected)
 	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	status_label.text = "Connexion à %s..." % ip
+	status_label.text = "Connexion à %s..." % address
 
 func _on_connected_to_server() -> void:
 	status_label.text = "Connecté au serveur !"
@@ -827,7 +918,7 @@ func _on_connected_to_server() -> void:
 	rpc_id(1, "register_player", _local_name(), _custom_weapon(), _custom_accent(), _custom_hat())
 
 func _on_connection_failed() -> void:
-	status_label.text = "Connexion échouée. Vérifie l'IP et le port."
+	status_label.text = "Connexion échouée. Vérifie l'adresse, le certificat WSS et le port."
 
 func _on_server_disconnected() -> void:
 	_return_to_menu("Connexion au serveur perdue.")
@@ -896,6 +987,9 @@ func _sanitize_name(raw: String, id: int) -> String:
 
 func _server_add_player(id: int, raw_name: String, weapon: int, accent: int, hat: String) -> void:
 	if not multiplayer.is_server() or roster.has(id):
+		return
+	if roster.size() >= MAX_PLAYERS:
+		multiplayer.multiplayer_peer.disconnect_peer(id, true)
 		return
 	var counts := _team_counts()
 	var team := 0 if counts[0] <= counts[1] else 1

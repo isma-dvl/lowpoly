@@ -111,8 +111,15 @@ Prévu pour Godot 4.3 ou plus récent (GDScript 2).
 - L'hôte clique sur CRÉER UNE PARTIE ; les autres saisissent son adresse IP puis REJOINDRE.
 - Port à ouvrir : **UDP 2456** (redirection de port sur la box pour jouer par Internet ; sur un réseau local il suffit d'autoriser le jeu dans le pare-feu Windows quand il le demande).
 
+## Jouer en ligne via Render (WSS)
+- Le `Dockerfile` prépare Godot en mode headless et démarre le serveur avec le port `PORT` fourni par Render. Render termine le TLS public ; le serveur Godot écoute en WebSocket non chiffré derrière le proxy avec `--proxy-tls`.
+- Sur Render, crée un **Web Service** relié au dépôt, choisis **Docker** comme environnement et garde le `Dockerfile` à la racine. Render construit et déploie le serveur.
+- Dans **Environment**, tu peux définir `MAP` (`arena`, `warehouse` ou `ruins`) et `MODE` (`0` Élimination, `1` Match à mort, `2` Course aux armes). `PORT` est fourni automatiquement par Render.
+- Après le déploiement, utilise dans le jeu l'URL WSS du service, par exemple `wss://lowpoly-fps.onrender.com` (sans ajouter de port), puis clique sur **REJOINDRE**. Utilise une seule instance : l'état des parties est gardé en mémoire sur le serveur.
+- Les connexions ENet/UDP locales et le bouton **CRÉER LA PARTIE** restent disponibles. Le serveur Render fait autorité sur la partie ; le rendu 3D reste effectué par chaque client. Les redéploiements ou redémarrages du service interrompent les parties en cours.
+
 ## Limites de cette première version
 C'est une base multijoueur jouable, pas encore un jeu commercial final :
-- pas de matchmaking Internet, serveur dédié ni traversée NAT ;
+- pas de matchmaking Internet ni de traversée NAT automatique ;
 - pas encore de sons, animations de bras, modèles d'armes externes ou plusieurs cartes ;
 - le système réseau et les dégâts devront être renforcés avant une mise en ligne publique.
