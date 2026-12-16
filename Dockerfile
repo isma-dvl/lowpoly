@@ -46,10 +46,10 @@ RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERS
 
 WORKDIR /app
 COPY --chown=godot:godot . .
+RUN mkdir -p /app/build && chown godot:godot /app /app/build
 
 USER godot
-RUN mkdir -p /app/build \
-	&& godot --headless --path /app --export-release "Linux Server" /app/build/lowpoly-server.x86_64 \
+RUN godot --headless --path /app --export-release "Linux Server" /app/build/lowpoly-server.x86_64 \
 	&& test -s /app/build/lowpoly-server.x86_64
 
 ENV GODOT_SILENCE_ROOT_WARNING=1
