@@ -115,7 +115,7 @@ Prévu pour Godot 4.3 ou plus récent (GDScript 2).
 - Le `Dockerfile` prépare Godot en mode headless et démarre le serveur avec le port `PORT` fourni par Render. Render termine le TLS public ; le serveur Godot écoute en WebSocket non chiffré derrière le proxy avec `--proxy-tls`.
 - Sur Render, crée un **Web Service** relié au dépôt, choisis **Docker** comme environnement et garde le `Dockerfile` à la racine. Render construit et déploie le serveur.
 - Dans **Environment**, tu peux définir `MAP` (`arena`, `warehouse` ou `ruins`) et `MODE` (`0` Élimination, `1` Match à mort, `2` Course aux armes). `PORT` est fourni automatiquement par Render.
-- Après le déploiement, utilise dans le jeu l'URL WSS du service, par exemple `wss://lowpoly-fps.onrender.com` (sans ajouter de port), puis clique sur **REJOINDRE**. Utilise une seule instance : l'état des parties est gardé en mémoire sur le serveur.
+- Après le déploiement, le jeu propose par défaut `https://lowpoly.onrender.com` et convertit cette adresse en WSS à la connexion. Les joueurs peuvent aussi saisir directement une URL `wss://`. Utilise une seule instance : l'état des parties est gardé en mémoire sur le serveur.
 - Les connexions ENet/UDP locales et le bouton **CRÉER LA PARTIE** restent disponibles. Le serveur Render fait autorité sur la partie ; le rendu 3D reste effectué par chaque client. Les redéploiements ou redémarrages du service interrompent les parties en cours.
 
 ## Limites de cette première version

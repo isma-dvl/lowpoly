@@ -358,13 +358,13 @@ func _build_play_page() -> Control:
 	ip_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	join.add_child(ip_label)
 	address_input = LineEdit.new()
-	address_input.text = "127.0.0.1"
-	address_input.placeholder_text = "wss://serveur.example.com:2456"
+	address_input.text = "https://lowpoly.onrender.com"
+	address_input.placeholder_text = "https://lowpoly.onrender.com"
 	join.add_child(address_input)
 	var join_button := _make_button("REJOINDRE")
 	join_button.pressed.connect(_join_game)
 	join.add_child(join_button)
-	join.add_child(_hint_label("En ligne : URL wss:// du serveur. En local : adresse IP de l'hôte (UDP 2456)."))
+	join.add_child(_hint_label("En ligne : https:// ou wss:// Render. En local : adresse IP de l'hôte (UDP 2456)."))
 	columns.add_child(join)
 	return page
 
@@ -544,7 +544,8 @@ func _build_hud() -> void:
 
 func _restore_profile() -> void:
 	name_input.text = String(profile["name"])
-	address_input.text = String(profile["ip"])
+	var saved_address := String(profile["ip"])
+	address_input.text = "https://lowpoly.onrender.com" if saved_address == "127.0.0.1" else saved_address
 	weapon_select.select(clampi(int(profile["weapon"]), 0, weapon_select.item_count - 1))
 	accent_select.select(clampi(int(profile["accent"]), 0, accent_select.item_count - 1))
 	hat_select.select(maxi(0, hat_files.find(String(profile["hat"]))))
@@ -882,16 +883,19 @@ func _join_game() -> void:
 	_save_profile()
 	var address := address_input.text.strip_edges()
 	if address.is_empty():
-		status_label.text = "Entre une adresse IP ou une URL WSS."
+		status_label.text = "Entre une adresse IP ou l'URL https:// / wss:// du serveur."
 		return
 	var peer: MultiplayerPeer
 	var error: Error
-	if address.begins_with("wss://"):
+	var websocket_address := address
+	if websocket_address.begins_with("https://"):
+		websocket_address = "wss://" + websocket_address.trim_prefix("https://")
+	if websocket_address.begins_with("wss://"):
 		var websocket_peer := WebSocketMultiplayerPeer.new()
-		error = websocket_peer.create_client(address)
+		error = websocket_peer.create_client(websocket_address)
 		peer = websocket_peer
-	elif address.begins_with("ws://"):
-		status_label.text = "Connexion non sécurisée refusée : utilise une URL wss://."
+	elif websocket_address.begins_with("ws://") or address.begins_with("http://"):
+		status_label.text = "Connexion non sécurisée refusée : utilise https:// ou wss://."
 		return
 	else:
 		var enet_peer := ENetMultiplayerPeer.new()

@@ -40,7 +40,8 @@ WORKDIR /app
 COPY --chown=godot:godot . .
 
 USER godot
-RUN godot --headless --editor --path /app --quit
+RUN for texture in concrete metal panel sand stone; do test -s "/app/assets/textures/${texture}.png"; done \
+	&& godot --headless --path /app --import
 
 ENV GODOT_SILENCE_ROOT_WARNING=1
 

@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS := {
 	"quality": 2, "show_fps": false, "max_fps": 4
 }
 const DEFAULT_PROFILE := {
-	"name": "Joueur", "ip": "127.0.0.1", "weapon": 0, "accent": 0, "hat": "", "map": "arena", "mode": 0
+	"name": "Joueur", "ip": "https://lowpoly.onrender.com", "weapon": 0, "accent": 0, "hat": "", "map": "arena", "mode": 0
 }
 const DEFAULT_STATS := {
 	"kills": 0, "deaths": 0, "matches": 0, "wins": 0, "play_time": 0.0
