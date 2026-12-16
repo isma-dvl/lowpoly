@@ -41,8 +41,11 @@ COPY --chown=godot:godot . .
 
 USER godot
 RUN for texture in concrete metal panel sand stone; do test -s "/app/assets/textures/${texture}.png"; done \
-	&& godot --headless --path /app --import
+	&& godot --headless --path /app --import \
+	&& for texture in concrete metal panel sand stone; do \
+		test -n "$(find /app/.godot/imported -maxdepth 1 -type f -name "${texture}.png-*.ctex" -print -quit)"; \
+	done
 
 ENV GODOT_SILENCE_ROOT_WARNING=1
 
-CMD ["sh", "-c", "exec godot --headless --path /app -- --server --proxy-tls --map=${MAP:-arena} --mode=${MODE:-0}"]
+CMD ["sh", "-c", "godot --headless --path /app --import && exec godot --headless --path /app -- --server --proxy-tls --map=${MAP:-arena} --mode=${MODE:-0}"]
