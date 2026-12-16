@@ -36,16 +36,22 @@ RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERS
 
 RUN useradd --system --uid 10001 --create-home --home-dir /home/godot godot
 
+RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/godot-templates.tpz \
+	&& echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  /tmp/godot-templates.tpz" | sha256sum -c - \
+	&& mkdir -p /tmp/godot-templates /home/godot/.local/share/godot/export_templates/${GODOT_VERSION}.stable \
+	&& unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates \
+	&& cp -a /tmp/godot-templates/templates/. /home/godot/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ \
+	&& chown -R godot:godot /home/godot/.local/share/godot/export_templates \
+	&& rm -rf /tmp/godot-templates /tmp/godot-templates.tpz
+
 WORKDIR /app
 COPY --chown=godot:godot . .
 
 USER godot
-RUN for texture in concrete metal panel sand stone; do test -s "/app/assets/textures/${texture}.png"; done \
-	&& godot --headless --editor --path /app --import --quit \
-	&& for texture in concrete metal panel sand stone; do \
-		test -n "$(find /app/.godot/imported -maxdepth 1 -type f -name "${texture}.png-*.ctex" -print -quit)"; \
-	done
+RUN mkdir -p /app/build \
+	&& godot --headless --path /app --export-release "Linux Server" /app/build/lowpoly-server.x86_64 \
+	&& test -s /app/build/lowpoly-server.x86_64
 
 ENV GODOT_SILENCE_ROOT_WARNING=1
 
-CMD ["sh", "-c", "godot --headless --editor --path /app --import --quit && exec godot --headless --path /app -- --server --proxy-tls --map=${MAP:-arena} --mode=${MODE:-0}"]
+CMD ["sh", "-c", "exec /app/build/lowpoly-server.x86_64 --headless -- --server --proxy-tls --map=${MAP:-arena} --mode=${MODE:-0}"]

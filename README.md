@@ -112,7 +112,7 @@ Prévu pour Godot 4.3 ou plus récent (GDScript 2).
 - Port à ouvrir : **UDP 2456** (redirection de port sur la box pour jouer par Internet ; sur un réseau local il suffit d'autoriser le jeu dans le pare-feu Windows quand il le demande).
 
 ## Jouer en ligne via Render (WSS)
-- Le `Dockerfile` prépare Godot en mode headless et démarre le serveur avec le port `PORT` fourni par Render. Render termine le TLS public ; le serveur Godot écoute en WebSocket non chiffré derrière le proxy avec `--proxy-tls`.
+- Le `Dockerfile` exporte le jeu en serveur Linux dédié avec les ressources intégrées, puis démarre ce binaire avec le port `PORT` fourni par Render. Render termine le TLS public ; le serveur Godot écoute en WebSocket non chiffré derrière le proxy avec `--proxy-tls`.
 - Sur Render, crée un **Web Service** relié au dépôt, choisis **Docker** comme environnement et garde le `Dockerfile` à la racine. Render construit et déploie le serveur.
 - Dans **Environment**, tu peux définir `MAP` (`arena`, `warehouse` ou `ruins`) et `MODE` (`0` Élimination, `1` Match à mort, `2` Course aux armes). `PORT` est fourni automatiquement par Render.
 - Après le déploiement, le jeu propose par défaut `https://lowpoly.onrender.com` et convertit cette adresse en WSS à la connexion. Les joueurs peuvent aussi saisir directement une URL `wss://`. Utilise une seule instance : l'état des parties est gardé en mémoire sur le serveur.
